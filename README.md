@@ -62,3 +62,9 @@
 - 자료는 공공데이터포털 '전국초중등학교위치표준데이터'(data.go.kr/data/15021148)입니다. Secrets의 `MOLIT_KEY`를 그대로 쓰므로, 같은 계정으로 이 자료의 **활용신청**을 한 번 해 두어야 합니다.
 - API가 안 되면 포털에서 CSV를 내려받아 `python3 tools/fetch_schools.py --csv 파일.csv`로 만들어 커밋합니다.
 - `schools.js`가 없으면 화면의 '아이 나이' 칸은 숨겨집니다. 학교까지 시간은 가장 가까운 학교까지 직선거리×1.3을 분당 80m로 걸은 추정치이고, 실제 배정 학교(통학구역)와 다를 수 있습니다.
+
+## 배정 초등학교 (학군 2차, 통학구역)
+- `commute/zones.js`는 GitHub Actions "통학구역 갱신"(`.github/workflows/zones.yml`)이 `tools/fetch_zones.py`로 만듭니다. 학구도가 3월·9월에 새로 나오므로 매년 3월·9월 25일에 돌고, 직접 실행할 수도 있습니다.
+- 자료는 공공데이터포털 '초등학교통학구역' SHP(data.go.kr/data/15099520)이고 인증키가 필요 없습니다. 단지 좌표가 든 통학구역의 학교 이름을 `schools.js`의 초등학교와 맞춥니다(그래서 학교 위치 갱신이 먼저 돌아 있어야 합니다).
+- 포털 내려받기가 막히면 zip을 직접 받아 `python3 tools/fetch_zones.py --zip 파일.zip` (필요 패키지: pyshp pyproj shapely).
+- `zones.js`가 없으면 화면은 예전처럼 가장 가까운 초등학교를 씁니다.
