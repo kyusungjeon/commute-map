@@ -2,7 +2,7 @@
 
 | 폴더 | 도구 | 데이터 갱신 |
 |---|---|---|
-| `commute/` | 두 직장 통근 지도 | `commute/prices.js`: GitHub Actions "실거래가 갱신"(매주 월요일) |
+| `commute/` | 두 직장 통근 지도 | `commute/prices.js`: GitHub Actions "실거래가 갱신"(매주 월요일), `commute/schools.js`: "학교 위치 갱신"(매년 3월 2일) |
 | `startup/` | 창업 타당성 분석기 | `startup/data.js`(분기), `startup/bench.js`(월간): Claude 예약 작업이 이 저장소에 커밋 |
 | `index.html` | 두 도구로 가는 첫 화면 | — |
 
@@ -56,3 +56,9 @@
 - `commute/prices.js`는 GitHub Actions "실거래가 갱신"(`.github/workflows/prices.yml`)이 `tools/fetch_prices.py`로 만듭니다. 매주 월요일 새벽에 돌고, Actions 화면에서 직접 실행할 수도 있습니다.
 - 저장소 Settings → Secrets and variables → Actions 에 `MOLIT_KEY`(공공데이터포털 인증키), `NAVER_ID`, `NAVER_SECRET`(네이버 클라우드 Maps 인증 정보)를 넣어야 합니다. 이 값들은 저장소 파일에 쓰지 않습니다.
 - 개별 거래는 저장하지 않고 법정동별 중위가격만 공개합니다.
+
+## 아이 나이별 학교 (학군 1차)
+- `commute/schools.js`는 GitHub Actions "학교 위치 갱신"(`.github/workflows/schools.yml`)이 `tools/fetch_schools.py`로 만듭니다. 매년 3월 2일에 돌고, Actions 화면에서 직접 실행할 수도 있습니다.
+- 자료는 공공데이터포털 '전국초중등학교위치표준데이터'(data.go.kr/data/15021148)입니다. Secrets의 `MOLIT_KEY`를 그대로 쓰므로, 같은 계정으로 이 자료의 **활용신청**을 한 번 해 두어야 합니다.
+- API가 안 되면 포털에서 CSV를 내려받아 `python3 tools/fetch_schools.py --csv 파일.csv`로 만들어 커밋합니다.
+- `schools.js`가 없으면 화면의 '아이 나이' 칸은 숨겨집니다. 학교까지 시간은 가장 가까운 학교까지 직선거리×1.3을 분당 80m로 걸은 추정치이고, 실제 배정 학교(통학구역)와 다를 수 있습니다.
