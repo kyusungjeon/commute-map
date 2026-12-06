@@ -93,7 +93,7 @@ a.nl:hover{background:#ecfdf3}
   <div class="side">
     <div>
       <h1>두 직장 통근 지도</h1>
-      <p class="lead">직장, 어린이집, 부모님 댁처럼 자주 가는 곳과 감당할 수 있는 통근시간·예산을 넣으면, 모든 조건을 채우는 수도권 아파트 단지를 찾아 줍니다.</p>
+      <p class="lead">직장, 어린이집, 부모님 댁처럼 자주 가는 곳을 지도에서 찍고, 감당할 수 있는 통근시간·예산을 넣으면, 모든 조건을 채우는 수도권 아파트 단지를 찾아 줍니다.</p>
     </div>
     <div class="sec">
       <h2><span class="n">1</span>자주 가는 곳과 최대 시간</h2>
@@ -143,15 +143,7 @@ a.nl:hover{background:#ecfdf3}
   var STN=String(window.STATIONS_RAW||"").split("\n").filter(Boolean).map(function(l){var a=l.split("|"),c=(a[1]||"").split(",");
     return {name:a[0],lat:parseFloat(c[0]),lng:parseFloat(c[1]),lines:(a[2]||"").split(","),key:normStn(a[0].replace(/\(.*$/,""))}}).filter(function(x){return isFinite(x.lat)&&isFinite(x.lng)});
   function normStn(t){t=String(t||"").replace(/\s+/g,"");return t.length>1?t.replace(/역$/,""):t}
-  function stLabel(st){return st.name.replace(/\(.*$/,"").replace(/역$/,"")+"역 ("+st.lines.join("·")+")"}
   function stShort(st){return st.name.replace(/\(.*$/,"").replace(/역$/,"")+"역"}
-  function matchStations(q){
-    var k=normStn(q);if(!k)return [];var full=String(q).replace(/\s+/g,"");
-    var ex=STN.filter(function(s){return s.key===k||s.name===full});if(ex.length)return ex;
-    if(/\d/.test(k)||k.length<2)return [];
-    return STN.filter(function(s){return s.key.indexOf(k)===0}).slice(0,6);
-  }
-  function suggest(q){var k=normStn(q);if(k.length<2||/\d/.test(k))return null;var m=STN.filter(function(s){return s.key.indexOf(k)===0}).slice(0,5);return m.length?m:null}
   function kmBetween(a,b){return Math.sqrt(Math.pow((a.lat-b.lat)*111,2)+Math.pow((a.lng-b.lng)*88,2))}
   function nearStation(lat,lng){var best=null,bd=1e9;STN.forEach(function(s){var d=kmBetween({lat:lat,lng:lng},s);if(d<bd){bd=d;best=s}});return best&&bd<=1.5?{st:best,km:bd}:null}
 
@@ -221,18 +213,10 @@ a.nl:hover{background:#ecfdf3}
       if(dests.length>1){var xb=el("button","x","×");xb.type="button";xb.title=p.name+" 빼기";xb.setAttribute("aria-label",p.name+" 빼기");
         xb.addEventListener("click",function(){dests.splice(i,1);if(picking===i)picking=-1;afterDestChange()});top.appendChild(xb)}
       d.appendChild(top);
-      var r=el("div","row");var inp=el("input");inp.type="text";inp.value=p.q;inp.placeholder="역 이름 또는 주소 (예: 강남역, 테헤란로 152)";inp.setAttribute("aria-label",p.name+" 위치");inp.autocomplete="off";
-      inp.addEventListener("input",function(){p.q=inp.value;p.cands=suggest(inp.value);drawCands()});
-      inp.addEventListener("keydown",function(e){if(e.key==="Enter")find(i)});
-      var fb=el("button","ghost","찾기");fb.type="button";fb.addEventListener("click",function(){find(i)});
-      r.appendChild(inp);r.appendChild(fb);d.appendChild(r);
-      var cw=el("div","row wrap");d.appendChild(cw);
-      function drawCands(){cw.textContent="";cw.style.display=p.cands&&p.cands.length?"flex":"none";
-        (p.cands||[]).forEach(function(st){var cb=el("button","ghost sm",stLabel(st));cb.type="button";cb.addEventListener("click",function(){pickStation(i,st)});cw.appendChild(cb)})}
-      drawCands();
       var r2=el("div","row");
-      var pb=el("button",(picking===i?"on":"ghost")+" sm",picking===i?"지도를 눌러 주세요":"지도에서 찍기");pb.type="button";
-      pb.addEventListener("click",function(){picking=picking===i?-1:i;renderDests()});r2.appendChild(pb);
+      var pb=el("button",(picking===i?"on":"ghost")+" sm",picking===i?"지도를 눌러 주세요 (취소)":(p.pt?"다시 찍기":"지도에서 찍기"));pb.type="button";
+      pb.addEventListener("click",function(){picking=picking===i?-1:i;renderDests();
+        if(picking===i){say("지도에서 "+p.name+" 위치를 눌러 주세요.",true);if(window.innerWidth<=820)$("map").scrollIntoView({behavior:"smooth",block:"center"})}else say("")});r2.appendChild(pb);
       var sp=el("span");sp.style.flex="1";r2.appendChild(sp);
       var ll=el("label","where","최대");ll.htmlFor="lim"+i;r2.appendChild(ll);
       var li=el("input","num");li.type="text";li.inputMode="numeric";li.id="lim"+i;li.value=p.limit;
@@ -250,28 +234,14 @@ a.nl:hover{background:#ecfdf3}
   }
   function afterDestChange(){last=null;sel=null;selRoutes=null;clearLines();closePopup();clearAptMarks();renderDests();renderResults();renderDetail();drawDestMarks()}
   function setPoint(i,lat,lng,label){dests[i].pt={lat:lat,lng:lng};dests[i].label=label||"";drawDestMarks();renderDests()}
-  function pickStation(i,st){dests[i].cands=null;dests[i].q=st.name;setPoint(i,st.lat,st.lng,stLabel(st))}
   function pickOnMap(i,lat,lng){
     var n=nearStation(lat,lng),near=n?stShort(n.st)+" 근처":"";
-    setPoint(i,lat,lng,near?near+" (지도에서 찍음)":"지도에서 찍은 위치");
+    setPoint(i,lat,lng,near?near+" (지도에서 찍음)":"지도에서 찍은 위치");say(dests[i].name+" 위치를 정했습니다.",true);
     try{if(!naver.maps.Service||!naver.maps.Service.reverseGeocode)return;
       naver.maps.Service.reverseGeocode({coords:new naver.maps.LatLng(lat,lng),orders:"roadaddr,addr"},function(status,res){
         var p=dests[i];if(!p||!p.pt||p.pt.lat!==lat||p.pt.lng!==lng||status!==naver.maps.Service.Status.OK)return;
         var a=res&&res.v2&&res.v2.address,addr=a&&(a.roadAddress||a.jibunAddress);if(addr){p.label=addr+(near?" · "+near:"");renderDests()}})}catch(e){}
   }
-  function find(i){
-    var p=dests[i],q=(p.q||"").trim();if(!q){say(p.name+"의 역 이름이나 주소를 입력해 주세요.");return}
-    var ms=matchStations(q);
-    if(ms.length===1){say("");pickStation(i,ms[0]);return}
-    if(ms.length>1){say("같은 이름의 역이 여러 곳입니다. 아래에서 골라 주세요.");p.cands=ms;renderDests();return}
-    if(!window.naver||!naver.maps.Service){say("지도가 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요.");return}
-    say("");
-    naver.maps.Service.geocode({query:q},function(status,res){
-      var a=res&&res.v2&&res.v2.addresses&&res.v2.addresses[0];
-      if(status!==naver.maps.Service.Status.OK||!a){say("'"+q+"'를 역 이름이나 주소로 찾지 못했습니다. 역 이름, 도로명·지번 주소로 넣거나 지도에서 찍어 주세요.");return}
-      setPoint(i,parseFloat(a.y),parseFloat(a.x),a.roadAddress||a.jibunAddress||q)});
-  }
-
   // ── 2단계: 예산
   function renderBudget(){
     var box=$("budget");box.textContent="";
@@ -290,7 +260,7 @@ a.nl:hover{background:#ecfdf3}
   function search(opts){
     opts=opts||{};
     var ds=dests.filter(function(d){return d.pt});
-    if(!ds.length){say("자주 가는 곳의 위치를 한 곳 이상 정해 주세요.");return}
+    if(!ds.length){say("'지도에서 찍기'로 자주 가는 곳의 위치를 한 곳 이상 정해 주세요.");return}
     if(!AP){say("단지 자료가 없습니다.");return}
     if(ds.length<dests.length)say("위치를 정하지 않은 장소("+dests.filter(function(d){return !d.pt}).map(function(d){return d.name}).join(", ")+")는 빼고 찾았습니다.");else say("");
     prepNear();
