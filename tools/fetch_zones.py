@@ -66,6 +66,19 @@ def load_schools():
             lat,lng=map(float,a[1].split(','));out.append((a[0],lat,lng))
     return out
 
+def zone_schools(rec,fields):
+    """통학구역 이름('남춘천초통학구역', 'OO초,XX초공동통학구역' 등)에서 학교 이름을 뽑아 'OO초등학교' 꼴로 돌려준다."""
+    d=dict(zip(fields,rec))
+    nm=str(d.get('HAKGUDO_NM') or '')
+    if not nm:nm=' '.join(str(v) for v in rec)
+    nm=re.sub(r'(공동)?통학구역.*$','',nm)
+    out=[]
+    for t in re.split(r'[,·/\s]+|및|와|과',nm):
+        t=t.strip()
+        m=re.match(r'^([가-힣A-Za-z0-9]+?)(초등학교|초)$',t)
+        if m:out.append(m.group(1)+'초등학교')
+    return sorted(set(out))
+
 def norm(n):return re.sub(r'\s|\(.*?\)','',n)
 
 def km(a,b,c,d):return math.hypot((a-c)*111,(b-d)*88)
@@ -116,9 +129,7 @@ def main():
         print(f'{os.path.basename(shp)}: {len(recs):,}개, 좌표계 {crs.name}, 항목 {fields}')
         if recs:print('  첫 항목:',dict(zip(fields,recs[0])))
         for sr in r.iterShapeRecords():
-            vals=[str(v) for v in sr.record]
-            txt=' '.join(vals)
-            sch=re.findall(r'([가-힣A-Za-z0-9]+?초등학교)',txt)
+            sch=zone_schools(sr.record,fields)
             if not sch:continue
             try:g=shape(sr.shape.__geo_interface__)
             except Exception:continue
@@ -129,6 +140,7 @@ def main():
     # 좌표계가 하나뿐이라고 보고 나무 하나로 묶는다(파일마다 다르면 파일별로 나눠야 함)
     tf=polys[0][1];tree=STRtree([p[0] for p in polys])
     apts=load_apts();out=[];hit=miss=unmatched=0
+    cand_cache={}
     for name,area,lat,lng in apts:
         x,y=tf.transform(lng,lat);pt=Point(x,y)
         idx=[i for i in tree.query(pt) if polys[i][0].covers(pt)]
@@ -136,7 +148,10 @@ def main():
         found=[]
         for i in idx:
             for sn in names[i]:
-                cands=by_norm.get(norm(sn)) or [s for k,v in by_norm.items() if k.endswith(norm(sn)) or norm(sn).endswith(k) for s in v]
+                key=norm(sn)
+                if key not in cand_cache:
+                    cand_cache[key]=[s for k,v in by_norm.items() if k==key or k.endswith(key) or key.endswith(k) for s in v]   # '가산초'는 '서울가산초'와도 맞춘다
+                cands=cand_cache[key]
                 cands=[s for s in cands if km(lat,lng,s[1],s[2])<=5]
                 if cands:
                     best=min(cands,key=lambda s:km(lat,lng,s[1],s[2]))[0]
