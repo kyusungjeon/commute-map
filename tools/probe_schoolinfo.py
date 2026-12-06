@@ -2,7 +2,7 @@
 """학교알리미 OpenAPI 응답 형식 확인용(키는 출력하지 않는다)."""
 import os,json,urllib.request,urllib.parse
 key=os.environ['SCHOOLINFO_KEY'].strip()
-for yr,at,kind,extra in[(2025,'52','03',{'sidoCode':'11'}),(2024,'52','03',{'sidoCode':'11'}),(2025,'52','04',{'sidoCode':'11'}),(2025,'52','03',{}),(2025,'0','03',{'sidoCode':'11','sggCode':'11680'}),(2025,'51','03',{'sidoCode':'11'})]:
+for yr,at,kind,extra in[(2025,'52','03',{'sidoCode':'11','sggCode':'11680'}),(2024,'52','03',{'sidoCode':'11','sggCode':'11680'}),(2025,'52','03',{'sidoCode':'41','sggCode':'41135'}),(2025,'52','03',{'sidoCode':'41','sggCode':'41130'}),(2025,'52','03',{'sidoCode':'28','sggCode':'28185'})]:
     q=urllib.parse.urlencode({'apiKey':key,'apiType':at,'pbanYr':yr,'schulKndCode':kind,**extra})
     print('---',yr,at,kind,extra)
     try:
