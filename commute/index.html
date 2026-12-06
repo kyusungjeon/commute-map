@@ -118,7 +118,7 @@ a.nl:hover{background:#ecfdf3}
     <div id="share" class="sec"></div>
     <p class="note" id="dataNote"></p>
     <p class="note">통근시간은 수도권 전철 노선망과 도보로 계산한 추정치입니다(탑승마다 대기시간 포함, 버스·급행 미반영). 단지를 누르면 ODsay 대중교통 길찾기로 실제 경로를 확인할 수 있습니다.</p>
-    <p class="note">지도 © NAVER · 대중교통 경로 powered by <a href="https://www.odsay.com" target="_blank" rel="noopener">www.ODsay.com</a> · 역 위치: 서울 열린데이터광장 · 시세: 국토교통부 실거래가 공개자료 · 학교: 교육부 전국초중등학교위치표준데이터</p>
+    <p class="note">지도 © NAVER · 대중교통 경로 powered by <a href="https://www.odsay.com" target="_blank" rel="noopener">www.ODsay.com</a> · 역 위치: 서울 열린데이터광장 · 시세: 국토교통부 실거래가 공개자료 · 학교: 교육부 전국초중등학교위치표준데이터 · 통학구역: 공공데이터포털 초등학교통학구역</p>
   </div>
   <div id="map"></div>
 </div>
@@ -128,6 +128,7 @@ a.nl:hover{background:#ecfdf3}
 <script src="network.js"></script>
 <script src="apts.js"></script>
 <script src="schools.js" onerror="window.SCHOOLS=null"></script>
+<script src="zones.js" onerror="window.ZONES=null"></script>
 <script>
 (function(){
   var C=window.CONFIG||{};
@@ -145,15 +146,24 @@ a.nl:hover{background:#ecfdf3}
   var KID=0;
   var STAGES=[{t:"없음"},{t:"미취학 (0~6세)",lv:"e",ok:15,what:"초등학교",why:"입학 대비"},{t:"초등학생 (7~12세)",lv:"e",ok:10,what:"초등학교"},
     {t:"중학생 (13~15세)",lv:"m",ok:15,what:"중학교"},{t:"고등학생 (16~18세)",lv:"h",ok:25,what:"고등학교"}];
+  var byName={};
   var SC=(function(){var P=window.SCHOOLS;if(!P||!P.raw)return null;var by={e:[],m:[],h:[]},grid={};
     P.raw.split("\n").forEach(function(l){var a=l.split("|"),c=(a[1]||"").split(",");var o={name:a[0],lat:+c[0],lng:+c[1],lv:a[2],pub:a[3]==="1"};
-      if(!isFinite(o.lat)||!isFinite(o.lng)||!by[o.lv])return;by[o.lv].push(o);var k=o.lv+Math.floor(o.lat*50)+"_"+Math.floor(o.lng*40);(grid[k]=grid[k]||[]).push(o)});
+      if(!isFinite(o.lat)||!isFinite(o.lng)||!by[o.lv])return;by[o.lv].push(o);if(o.lv==="e")byName[o.name]=o;var k=o.lv+Math.floor(o.lat*50)+"_"+Math.floor(o.lng*40);(grid[k]=grid[k]||[]).push(o)});
     return {grid:grid,ref:P.ref||"",n:by.e.length+by.m.length+by.h.length}})();
   var schCache={};
+  // 통학구역(zones.js): 단지명|시군구 동 → 배정 초등학교. 공동통학구역이면 여러 곳
+  var ZN=(function(){var P=window.ZONES;if(!P||!P.raw||!SC)return null;var m={};
+    P.raw.split("\n").forEach(function(l){var a=l.split("|");if(a.length<3)return;var ss=a[2].split(";").map(function(n){return byName[n]}).filter(Boolean);if(ss.length)m[a[0]+"|"+a[1]]=ss});
+    return {m:m,src:P.src||""}})();
+  function walkMin(r,o){return Math.max(1,Math.round(kmBetween(r,o)*1.3/0.08))}
   function schoolOf(r,lv){var key=lv+r.id;if(schCache[key]!==undefined)return schCache[key];var best=null,bd=1e9,gy=Math.floor(r.lat*50),gx=Math.floor(r.lng*40);
     for(var dy=-2;dy<=2;dy++)for(var dx=-2;dx<=2;dx++)(SC.grid[lv+(gy+dy)+"_"+(gx+dx)]||[]).forEach(function(o){var d=kmBetween(r,o);if(d<bd){bd=d;best=o}});
     return schCache[key]=best?{s:best,min:Math.max(1,Math.round(bd*1.3/0.08))}:null}
-  function kidInfo(r){if(!SC||!KID)return null;var st=STAGES[KID],x=schoolOf(r,st.lv);return x?{s:x.s,min:x.min,ok:x.min<=st.ok}:{none:true}}
+  function kidInfo(r){if(!SC||!KID)return null;var st=STAGES[KID];
+    if(st.lv==="e"&&ZN){var zs=ZN.m[r.name+"|"+r.area];if(zs){var b=zs.map(function(o){return {s:o,min:walkMin(r,o)}}).sort(function(a,c){return a.min-c.min})[0];
+      return {s:b.s,min:b.min,ok:b.min<=st.ok,zone:true,shared:zs.length>1}}}
+    var x=schoolOf(r,st.lv);return x?{s:x.s,min:x.min,ok:x.min<=st.ok}:{none:true}}
   var map=null,dMarks=[],aMarks=[],lines=[],picking=-1,popup=null;
   var last=null,shown=30,sel=null,selRoutes=null;
   var saved=[];try{saved=JSON.parse(localStorage.getItem("commute-saved2")||"[]")}catch(e){}
@@ -282,7 +292,7 @@ a.nl:hover{background:#ecfdf3}
       b.addEventListener("click",function(){KID=k;if(k&&SORT==="time")SORT="kid";if(!k&&SORT==="kid")SORT="time";renderKid();if(last){sortRows();shown=30;renderResults();drawAptMarks(false);if(sel)openPopup(sel);renderDetail()}renderShare()});r.appendChild(b)});
     box.appendChild(r);
     var st=STAGES[KID];
-    box.appendChild(el("p","note",KID?"걸어서 "+st.ok+"분 안에 "+st.what+"가 있는 단지를 먼저 보여 줍니다"+(st.why?" ("+st.why+")":"")+". 가장 가까운 학교 기준이라 실제 배정 학교와 다를 수 있습니다.":"아이 나이를 고르면 나이에 맞는 학교가 가까운 단지를 먼저 추천합니다."));
+    box.appendChild(el("p","note",KID?"걸어서 "+st.ok+"분 안에 "+st.what+"가 있는 단지를 먼저 보여 줍니다"+(st.why?" ("+st.why+")":"")+(STAGES[KID].lv==="e"&&ZN?". 초등학교는 통학구역 기준 배정 학교입니다. 배정은 매년 바뀔 수 있으니 교육청에서 확인하세요.":". 가장 가까운 학교 기준이라 실제 배정 학교와 다를 수 있습니다."):"아이 나이를 고르면 나이에 맞는 학교가 가까운 단지를 먼저 추천합니다."));
   }
 
   // ── 단지 찾기
@@ -312,7 +322,7 @@ a.nl:hover{background:#ecfdf3}
     if(SORT==="kid"&&KID&&SC){last.rows.forEach(function(x){x.kid=kidInfo(x.r)});last.rows.sort(function(a,b){var ka=a.kid&&a.kid.ok?0:1,kb=b.kid&&b.kid.ok?0:1;return ka-kb||a.sum-b.sum||a.mx-b.mx});return}
     last.rows.sort(SORT==="price"?function(a,b){return (a.pc?a.pc[0]:1e12)-(b.pc?b.pc[0]:1e12)||a.sum-b.sum}:function(a,b){return a.sum-b.sum||a.mx-b.mx})}
   function tagsOf(x){var t=el("div","tags");last.ds.forEach(function(d,k){var s=el("span","tag",d.name+" "+x.ts[k]+"분");s.style.background=COLORS[d.i]||"#555";t.appendChild(s)});
-    var ki=kidInfo(x.r);if(ki){var st=STAGES[KID];t.appendChild(el("span","tag sch"+(ki.ok?" ok":""),ki.none?"가까운 "+st.what+" 없음":(ki.ok?"추천 · ":"")+ki.s.name+" 도보 "+ki.min+"분"))}
+    var ki=kidInfo(x.r);if(ki){var st=STAGES[KID];t.appendChild(el("span","tag sch"+(ki.ok?" ok":""),ki.none?"가까운 "+st.what+" 없음":(ki.ok?"추천 · ":"")+(ki.zone?"배정 ":"")+ki.s.name+" 도보 "+ki.min+"분"))}
     return t}
   function priceText(pc,b){return pc?kindName(b.kind)+" "+eok(pc[0]):"거래 없음"}
   function renderResults(){
@@ -345,7 +355,7 @@ a.nl:hover{background:#ecfdf3}
     var top=el("div","top");var h=el("h2","",r.name);h.style.flex="1";top.appendChild(h);
     var xb=el("button","x","×");xb.type="button";xb.setAttribute("aria-label","단지 닫기");xb.addEventListener("click",unselect);top.appendChild(xb);c.appendChild(top);
     c.appendChild(el("p","where",r.area+(r.year?" · "+r.year+"년 준공":"")+(r.approx?" · 지도 위치는 동 중심(대략)":"")));
-    var ki=kidInfo(r);if(ki&&!ki.none)c.appendChild(el("p","where","가장 가까운 "+STAGES[KID].what+": "+ki.s.name+(ki.s.pub?"(공립)":"(사립)")+" · 도보 약 "+ki.min+"분"));
+    var ki=kidInfo(r);if(ki&&!ki.none)c.appendChild(el("p","where",(ki.zone?"배정 초등학교(통학구역"+(ki.shared?", 공동통학구역":"")+")":"가장 가까운 "+STAGES[KID].what)+": "+ki.s.name+(ki.s.pub?"(공립)":"(사립)")+" · 도보 약 "+ki.min+"분"));
     var t=el("table"),th=el("thead"),hr=el("tr");["면적","전세","매매"].forEach(function(s){hr.appendChild(el("th","",s))});th.appendChild(hr);t.appendChild(th);
     var tb=el("tbody");BANDS.forEach(function(bn,k){var tr=el("tr");tr.appendChild(el("td","",bn));
       ["j","s"].forEach(function(kd){var v=r[kd][k];var td=el("td","",v?eok(v[0])+" ("+v[1]+"건)":"-");if(k===b.band&&kd===b.kind)td.style.fontWeight="700";tr.appendChild(td)});tb.appendChild(tr)});
@@ -564,7 +574,7 @@ a.nl:hover{background:#ecfdf3}
   $("go").addEventListener("click",function(){search()});
   var restored=restoreShared();
   renderDests();renderBudget();renderKid();renderSaved();
-  $("dataNote").textContent=AP?"자료 기준: 아파트 "+AP.rows.length.toLocaleString("ko-KR")+"개 단지, 실거래 "+AP.period+"(매주 월요일 갱신)"+(AP.complete?"":" · 일부 단지 위치는 아직 동 중심으로 표시")+(SC?" · 학교 "+SC.n.toLocaleString("ko-KR")+"곳(기준일 "+SC.ref+", 매년 3월 갱신)":""):"";
+  $("dataNote").textContent=AP?"자료 기준: 아파트 "+AP.rows.length.toLocaleString("ko-KR")+"개 단지, 실거래 "+AP.period+"(매주 월요일 갱신)"+(AP.complete?"":" · 일부 단지 위치는 아직 동 중심으로 표시")+(SC?" · 학교 "+SC.n.toLocaleString("ko-KR")+"곳(기준일 "+SC.ref+", 매년 3월 갱신)":"")+(ZN?" · 초등 통학구역(3월·9월 갱신)":""):"";
   if(restored){if(restored.run&&dests.some(function(p){return p.pt}))search({quiet:true});say("공유받은 조건을 불러왔습니다. 단지를 누르면 실제 경로를 확인할 수 있습니다.",true)}
   if(!C.NAVER_KEY_ID){say("네이버 지도 키가 설정되지 않았습니다.");return}
   window.navermap_authFailure=function(){say("네이버 지도 인증에 실패했습니다. 사이트 관리자에게 알려 주세요.")};
