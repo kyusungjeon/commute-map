@@ -1,0 +1,12 @@
+name: 학교알리미 응답 확인 (임시)
+on:
+  push:
+    branches: [jinhak-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          SCHOOLINFO_KEY: ${{ secrets.SCHOOLINFO_KEY }}
+        run: python3 -u tools/probe_schoolinfo.py
