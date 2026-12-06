@@ -68,3 +68,8 @@
 - 자료는 공공데이터포털 '초등학교통학구역' SHP(data.go.kr/data/15099520)이고 인증키가 필요 없습니다. 단지 좌표가 든 통학구역의 학교 이름을 `schools.js`의 초등학교와 맞춥니다(그래서 학교 위치 갱신이 먼저 돌아 있어야 합니다).
 - 포털 내려받기가 막히면 zip을 직접 받아 `python3 tools/fetch_zones.py --zip 파일.zip` (필요 패키지: pyshp pyproj shapely).
 - `zones.js`가 없으면 화면은 예전처럼 가장 가까운 초등학교를 씁니다.
+
+## 중학교 전입·전출 (학군 2차)
+- `commute/mschools.js`는 GitHub Actions "중학교 전출입 갱신"(`.github/workflows/msinfo.yml`)이 `tools/fetch_msinfo.py`로 만듭니다. 매년 6월 15일(학교알리미 5월 공시 뒤)에 돌고, 직접 실행할 수도 있습니다.
+- 학교알리미 OpenAPI(apiType 0 학교기본정보, 10 전·출입, 09 학급당 학생수)를 씁니다. Secrets에 `SCHOOLINFO_KEY`가 있어야 합니다.
+- 순유입률 = (전입 − 전출) ÷ 재학생. 학업성취도와 졸업생 진로(apiType 52)는 OpenAPI로 받을 수 없어(52는 모든 지역에서 '자료 없음') 대신 쓰는 지표입니다.

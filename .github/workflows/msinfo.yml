@@ -1,0 +1,25 @@
+name: 중학교 전출입 갱신
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "29 20 14 6 *"   # 매년 6월 15일 05:29 (한국시간, 학교알리미 5월 공시 뒤)
+permissions:
+  contents: write
+concurrency: msinfo
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 학교알리미에서 받아 mschools.js 만들기
+        env:
+          SCHOOLINFO_KEY: ${{ secrets.SCHOOLINFO_KEY }}
+        run: |
+          set -o pipefail
+          python3 -u tools/fetch_msinfo.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add commute/mschools.js
+          git diff --cached --quiet || (git commit -m "중학교 전출입 자료 갱신" && git push)
