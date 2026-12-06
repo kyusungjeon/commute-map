@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           SCHOOLINFO_KEY: ${{ secrets.SCHOOLINFO_KEY }}
-        run: python3 -u tools/probe_schoolinfo.py
+        run: python3 -u tools/fetch_msinfo.py && head -c 1500 commute/mschools.js && awk -F"|" "NR>3{n++; if(\$3>0)p++}END{print n, p}" commute/mschools.js
