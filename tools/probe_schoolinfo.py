@@ -2,7 +2,7 @@
 """학교알리미 OpenAPI 응답 형식 확인용(키는 출력하지 않는다)."""
 import os,json,urllib.request,urllib.parse
 key=os.environ['SCHOOLINFO_KEY'].strip()
-for yr,at,kind,extra in[(y,'52',k,{'sidoCode':'11','sggCode':'11680'}) for y in(2026,2025,2024,2023) for k in('03','04','02')]+[(2025,'51','03',{'sidoCode':'11','sggCode':'11680'}),(2025,'09','03',{'sidoCode':'11','sggCode':'11680'})]:
+for yr,at,kind,extra in[(2025,'10','03',{'sidoCode':'11','sggCode':'11680'}),(2026,'10','03',{'sidoCode':'11','sggCode':'11680'}),(2026,'09','03',{'sidoCode':'11','sggCode':'11680'}),(2025,'52','04',{'sidoCode':'41','sggCode':'41465'})]:
     q=urllib.parse.urlencode({'apiKey':key,'apiType':at,'pbanYr':yr,'schulKndCode':kind,**extra})
     print('---',yr,at,kind,extra)
     try:
@@ -16,4 +16,4 @@ for yr,at,kind,extra in[(y,'52',k,{'sidoCode':'11','sggCode':'11680'}) for y in(
     print(yr,'항목 수',len(lst))
     if lst:
         print('키:',list(lst[0].keys()))
-        for it in lst[:2]:print(json.dumps(it,ensure_ascii=False))
+        for it in lst[:1]:print(json.dumps(it,ensure_ascii=False))
