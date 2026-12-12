@@ -7,6 +7,6 @@ window.CONFIG = {
   // 서버 키를 쓸 때: 키를 숨기고 ODsay로 전달해 주는 내 서버 주소 (예: "https://api.example.com/route")
   ODSAY_PROXY: "",
   // 브이월드(vworld.kr) 인증키. 서비스 URL을 tools.k-brief.com 으로 발급. 비어 있으면 토지 정보 조회는 안내만 보여 줌
-  VWORLD_KEY: "",
+  VWORLD_KEY: "3DFDF4CD-CC23-4DC0-99E7-F9907192ED4D",  // 개발키, 만료 2027-06-12 (운영키로 바꾸거나 연장 필요)
   VWORLD_DOMAIN: "tools.k-brief.com"
 };
