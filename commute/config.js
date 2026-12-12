@@ -5,5 +5,8 @@ window.CONFIG = {
   // ODsay 웹(URI 등록형) 키. 서버 키만 발급된다면 비워 두고 아래 ODSAY_PROXY를 쓰세요.
   ODSAY_KEY: "XoUomCecxCUz5XFs3ZkRnA",
   // 서버 키를 쓸 때: 키를 숨기고 ODsay로 전달해 주는 내 서버 주소 (예: "https://api.example.com/route")
-  ODSAY_PROXY: ""
+  ODSAY_PROXY: "",
+  // 브이월드(vworld.kr) 인증키. 서비스 URL을 tools.k-brief.com 으로 발급. 비어 있으면 토지 정보 조회는 안내만 보여 줌
+  VWORLD_KEY: "",
+  VWORLD_DOMAIN: "tools.k-brief.com"
 };
