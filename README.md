@@ -73,3 +73,8 @@
 - `commute/mschools.js`는 GitHub Actions "중학교 전출입 갱신"(`.github/workflows/msinfo.yml`)이 `tools/fetch_msinfo.py`로 만듭니다. 매년 6월 15일(학교알리미 5월 공시 뒤)에 돌고, 직접 실행할 수도 있습니다.
 - 학교알리미 OpenAPI(apiType 0 학교기본정보, 10 전·출입, 09 학급당 학생수)를 씁니다. Secrets에 `SCHOOLINFO_KEY`가 있어야 합니다.
 - 순유입률 = (전입 − 전출) ÷ 재학생. 학업성취도와 졸업생 진로(apiType 52)는 OpenAPI로 받을 수 없어(52는 모든 지역에서 '자료 없음') 대신 쓰는 지표입니다.
+
+## 단지 입지 지도 (블로그 그림)
+- `python3 tools/site_map.py "헬리오시티" --area 송파구 --out map.webp` — 단지 둘레 500m·1km 원과 번호 붙은 역·학교, 범례가 있는 그림을 만듭니다. 화면(`commute/`)에는 영향이 없습니다.
+- 이름이 겹치면 후보를 보여 주고 멈춥니다(종료 코드 2). 단지가 없거나 위치가 대략값이면 만들지 않습니다(종료 코드 3). 수도권만 됩니다.
+- 얼로케이터 노트 단지 리포트가 매주 이 파일을 받아 씁니다. Pillow가 필요합니다.
